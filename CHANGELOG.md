@@ -1,10 +1,11 @@
-# LumiTube 1.0.0 · 27 Desember 2026
+# LumiTube 2.0.0 · 27 Desember 2026
 
-Versi awal untuk Android 10 atau lebih baru.
+- Beranda, pencarian, Shorts, channel dan koleksi menggunakan antarmuka Android native.
+- Pemutaran video dan musik menggunakan Media3. Tersedia gestur pemutar, mode layar penuh, PiP dan antrean.
+- Palet laut untuk tema terang dan gelap, logo LumiTube, dan Cek update melalui GitHub Releases Projek-Lumi.
+- Pemasangan memakai identitas aplikasi versi 1. Riwayat dan simpanan lokal lama belum diimpor ke basis data baru. Simpan tautan penting sebelum memperbarui.
+- Layanan YouTube bisa membatasi pemutaran dan fitur akun. Alur akun opsional dapat membuka halaman autentikasi.
 
-- Navigasi biru dengan akses ke Beranda, Shorts, Langganan, Anda dan Koleksi.
-- Pencarian teks dan suara, berbagi tautan serta riwayat lokal.
-- Kontrol pemutar web untuk kecepatan, lompat waktu, zoom, ulang, PiP dan timer.
-- Cek update melalui rilis stabil GitHub, unduh otomatis dan periksa tanda tangan sebelum pemasangan.
+## 1.0.0 · 27 Desember 2026
 
-Pengujian otomatis meliputi simulasi kontrol video, pengurutan nomor versi dan pemeriksaan paket. Pemutaran di perangkat, login dan pembaruan lintas versi belum diverifikasi.
+Versi awal berbasis situs seluler.
