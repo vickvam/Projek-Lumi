@@ -21,3 +21,9 @@ Workflow membuat arsip kode lengkap termasuk perubahan dan APK tanpa tanda tanga
 ## Kredit
 
 Flow © 2025–2026 A-EDev dan kontributor. Perubahan LumiTube oleh Projek Lumi, 27 Desember 2026. Distribusi kode di bawah GNU GPL v3, lihat LICENSE dan pemberitahuan dependensi di sumber lengkap. Logo disediakan pemilik proyek. [Sonavelt](https://github.com/Agapenordev/sonavelt) menjadi referensi pengalaman pemutaran.
+
+## Pemeriksaan rilis
+
+`LegacyImport.kt` membawa riwayat dan Tonton Nanti dari instalasi lama ke profil utama. `LumiTest.kt` memeriksa format tautan, pemilihan APK dan nomor versi. Pengujian juga mencakup gestur dan status pembaruan dari Flow.
+
+Berkas JSON di folder release menyimpan ID build, checksum dan selisih biner BSDIFF antara APK tanpa tanda tangan dan APK yang ditandatangani secara lokal. Selisih hanya berlaku untuk hasil build tersebut dan tidak memuat kunci privat. Alur publikasi memeriksa kedua checksum dan sertifikat, mencoba pembaruan dari versi 1.0.0 di Android 15, lalu menerbitkan APK, checksum dan arsip sumber lengkap. Unduh arsip LumiTube-source.tar.gz dari rilis untuk membangun langsung dengan Gradle tanpa langkah persiapan ulang.

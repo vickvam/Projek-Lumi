@@ -1,0 +1,89 @@
+name: Verify and publish LumiTube
+on:
+  push:
+    branches: [main]
+    paths: ['release/v*.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read signed release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          manifest=$(ls release/v*.json | sort -V | tail -1)
+          id=$(jq -r .run "$manifest")
+          [[ "$id" =~ ^[0-9]+$ ]]
+          test "$(gh run view "$id" --json conclusion --jq .conclusion)" = success
+          gh run download "$id" -n native-build
+          echo "$(jq -r .original "$manifest")  native.apk" | sha256sum -c -
+          sudo apt-get update -qq || true
+          sudo apt-get install -y bsdiff
+          jq -r .patch "$manifest" | base64 -d > signed.diff
+          bspatch native.apk LumiTube.apk signed.diff
+          echo "$(jq -r .signed "$manifest")  LumiTube.apk" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          sha256sum LumiTube-source.tar.gz >> SHA256SUMS
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs LumiTube.apk | grep -F 'a8655f9962b9c8908c7fbc0f73315c8fad9a1bd7e673108378418bda0c18d6ac'
+          "$bt/zipalign" -c -P 16 4 LumiTube.apk
+          gh release download v1.0.0 -p LumiTube.apk -D previous
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android 15 upgrade and cold launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: true
+          script: bash smoke.sh
+      - name: Keep launch evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke
+          path: |
+            launch.png
+            window.xml
+            crashes.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified
+          compression-level: 0
+          path: |
+            LumiTube.apk
+            LumiTube-source.tar.gz
+            SHA256SUMS
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified
+      - name: Publish signed APK and corresponding GPL source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          tag=$(basename "$(ls release/v*.json | sort -V | tail -1)" .json)
+          gh release create "$tag" LumiTube.apk LumiTube-source.tar.gz SHA256SUMS --target "$GITHUB_SHA" --title "LumiTube ${tag#v} · Android Native" --notes-file CHANGELOG.md
