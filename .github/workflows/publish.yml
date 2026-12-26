@@ -2,7 +2,7 @@ name: Verify and publish LumiTube
 on:
   push:
     branches: [main]
-    paths: ['release/v*.json']
+    paths: ['release/v*.json', 'smoke.sh']
   workflow_dispatch:
 permissions:
   contents: read
