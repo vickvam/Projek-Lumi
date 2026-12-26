@@ -28,7 +28,7 @@ jobs:
           java -cp test-output Versions
       - name: Compile with temporary test key
         run: |
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           export LUMI_KEYS="$(mktemp -d)"
           openssl rand -hex 24 > "$LUMI_KEYS/pass"
           keytool -genkeypair -alias lumi -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Test" -keystore "$LUMI_KEYS/key.p12" -storepass:file "$LUMI_KEYS/pass"
