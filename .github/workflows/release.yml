@@ -1,0 +1,48 @@
+name: Build and release LumiTube
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['dist/**', '.github/workflows/release.yml']
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify behavior
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts jsdom@24
+          node tests/player.cjs
+          javac -d test-output src/id/lumitube/app/Version.java tests/Versions.java
+          java -cp test-output Versions
+      - name: Compile with temporary test key
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          export LUMI_KEYS="$(mktemp -d)"
+          openssl rand -hex 24 > "$LUMI_KEYS/pass"
+          keytool -genkeypair -alias lumi -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Test" -keystore "$LUMI_KEYS/key.p12" -storepass:file "$LUMI_KEYS/pass"
+          bash build.sh
+      - name: Verify signed distribution and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c dist/SHA256SUMS
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs dist/LumiTube.apk | grep -F 'a8655f9962b9c8908c7fbc0f73315c8fad9a1bd7e673108378418bda0c18d6ac'
+          "$bt/zipalign" -c 4 dist/LumiTube.apk
+          version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          "$bt/aapt" dump badging dist/LumiTube.apk > package.txt
+          grep -F "versionName='$version'" package.txt
+          gh release create "v$version" dist/LumiTube.apk dist/SHA256SUMS --target "$GITHUB_SHA" --title "LumiTube $version" --notes-file CHANGELOG.md

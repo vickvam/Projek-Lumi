@@ -1,0 +1,10 @@
+<resources>
+ <style name="Wave" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item>
+  <item name="android:colorAccent">#0065EA</item>
+  <item name="android:windowBackground">#F0F8FF</item>
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:windowLightStatusBar">false</item>
+  <item name="android:statusBarColor">#0744CB</item>
+ </style>
+</resources>
