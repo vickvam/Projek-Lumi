@@ -86,3 +86,7 @@ if 'import kotlinx.coroutines.flow.first\n' not in vm.read_text():
 assert 'import kotlinx.coroutines.flow.first' in vm.read_text()
 for f in ('README.md','CHANGELOG.md','prepare.py'):
     shutil.copyfile(f,root/('LUMITUBE-'+f))
+shutil.copyfile('LegacyImport.kt',kt/'LegacyImport.kt')
+shutil.copyfile('LumiTest.kt',app/'src/test/java/io/github/aedev/flow/data/update/LumiTest.kt')
+change(kt/'MainActivity.kt', '        DiscordPresenceRuntime.attachActivity(this)', '''        lifecycleScope.launch(Dispatchers.IO) { LegacyImport.runOnce(applicationContext) }
+        DiscordPresenceRuntime.attachActivity(this)''')

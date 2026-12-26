@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [prepare.py, 'res/**', '.github/workflows/release.yml']
+    paths: ['*.kt', prepare.py, 'res/**', '.github/workflows/release.yml']
 permissions:
   contents: read
 jobs:
@@ -51,3 +51,33 @@ jobs:
           path: |
             native.apk
             LumiTube-source.tar.gz
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Flow-Tube/Flow
+          ref: 3ed077f7311aacf1df9bd1ac2b743e6c6eaabd91
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test gestures, migration, version ordering and update states
+        run: |
+          python3 prepare.py native
+          mkdir -p ~/.gradle
+          cp native/.github/ci-gradle.properties ~/.gradle/gradle.properties
+          cd native
+          bash gradlew :app:testGithubDebugUnitTest --tests '*LumiTest' --tests '*GestureLevelStepsTest' --tests '*PlayerGestureThresholdsTest' --tests '*MiniPlayerPinchGestureHandlerTest' --tests '*UpdateScheduleTest' --tests '*UpdateStageTest' -Pkotlin.daemon.jvmargs="-Xmx7g -XX:MaxMetaspaceSize=1g"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: native/app/build/test-results/**/*.xml
