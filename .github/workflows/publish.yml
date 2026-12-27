@@ -35,7 +35,7 @@ jobs:
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$bt/apksigner" verify --print-certs LumiTube.apk | grep -F 'a8655f9962b9c8908c7fbc0f73315c8fad9a1bd7e673108378418bda0c18d6ac'
           "$bt/zipalign" -c -P 16 4 LumiTube.apk
-          gh release download v1.0.0 -p LumiTube.apk -D previous
+          gh release download v2.0.0 -p LumiTube.apk -D previous
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -57,6 +57,9 @@ jobs:
           name: android-smoke
           path: |
             launch.png
+            welcome.png
+            welcome.xml
+            window.png
             window.xml
             crashes.txt
       - uses: actions/upload-artifact@v4
