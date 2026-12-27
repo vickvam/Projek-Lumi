@@ -1,4 +1,4 @@
-# LumiTube 2 · Projek Lumi
+# LumiTube 2.1 · Projek Lumi
 
 Aplikasi Android native berbasis [Flow](https://github.com/Flow-Tube/Flow/tree/3ed077f7311aacf1df9bd1ac2b743e6c6eaabd91). Kotlin, Jetpack Compose dan Media3 menggantikan pembungkus web versi pertama. Tema laut, dua logo LumiTube dan jalur pembaruan khusus untuk paket id.lumitube.app.
 

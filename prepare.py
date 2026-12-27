@@ -17,8 +17,8 @@ def change(path, before, after):
 
 gradle = app/'build.gradle.kts'
 change(gradle, 'applicationId = "io.github.aedev.flow"', 'applicationId = "id.lumitube.app"')
-change(gradle, 'versionCode = 20', 'versionCode = 20000')
-change(gradle, 'versionName = "3.0.5"', 'versionName = "2.0.0"')
+change(gradle, 'versionCode = 20', 'versionCode = 20100')
+change(gradle, 'versionName = "3.0.5"', 'versionName = "2.1.0"')
 change(gradle, 'isEnable = true', 'isEnable = false')
 
 # Keep upstream namespace and launcher alias class names for Hilt and Room.
@@ -90,3 +90,81 @@ shutil.copyfile('LegacyImport.kt',kt/'LegacyImport.kt')
 shutil.copyfile('LumiTest.kt',app/'src/test/java/io/github/aedev/flow/data/update/LumiTest.kt')
 change(kt/'MainActivity.kt', '        DiscordPresenceRuntime.attachActivity(this)', '''        lifecycleScope.launch(Dispatchers.IO) { LegacyImport.runOnce(applicationContext) }
         DiscordPresenceRuntime.attachActivity(this)''')
+
+# 2.1: independent Compose surfaces and read-only Google authorization.
+lumi=kt/'lumi'
+lumi.mkdir(exist_ok=True)
+for name in ['Tide.kt','YouTubeLibrary.kt']:
+    shutil.copyfile(name,lumi/name)
+change(gradle,'    implementation(libs.okhttp)','''    implementation(libs.okhttp)
+    implementation("com.google.android.gms:play-services-auth:22.0.0")''')
+onboard=kt/'ui/screens/onboarding/OnboardingScreen.kt'
+onboard.write_text(onboard.read_text().split('    val importOperation by')[0]+'''    LaunchedEffect(state.completed) { if (state.completed) onComplete() }
+    io.github.aedev.flow.lumi.TideWelcome { viewModel.complete() }
+}
+''')
+home=kt/'ui/screens/home/HomeScreen.kt'
+before,after=home.read_text().split('                    actions = {\n                        if (showSearchAction)',1)
+home.write_text(before+'''                    crowded = true,
+                )
+                io.github.aedev.flow.lumi.TideSearch(onSearchClick, onNavigateToHistory, onOpenShortsFeed)
+                if (homeFeedEnabled && chips.chips.size > 1) {'''+after.split('if (homeFeedEnabled && chips.chips.size > 1) {',1)[1])
+grid=kt/'ui/screens/home/HomeFeedGrid.kt'
+change(grid,'                    MediaVideoCard(\n                        video = row.video,\n                        spec = plan.videoCard(index),','''                    if (index == 0 && feedLayout.columns == 1 && !isListView) {
+                        io.github.aedev.flow.lumi.Spotlight(row.video) { onVideoClick(row.video) }
+                    } else MediaVideoCard(
+                        video = row.video,
+                        spec = if (feedLayout.columns == 1 && index % 4 != 0) {
+                            plan.videoCard(index).copy(
+                                layout = io.github.aedev.flow.ui.components.shared.card.VideoCardLayout.Row,
+                                thumbnailWidth = 135.dp,
+                                fullBleed = false,
+                            )
+                        } else plan.videoCard(index),''')
+settings=kt/'ui/screens/settings/home/SettingsHomeScreen.kt'
+change(settings,'        header = {\n            FlowSearchField(','''        header = {
+            androidx.compose.foundation.layout.Column {
+                if (query.isBlank()) io.github.aedev.flow.lumi.AccountLink()
+                FlowSearchField(''')
+change(settings,'            )\n        },\n    ) {\n        if (query.isNotBlank())','''                )
+            }
+        },
+    ) {
+        if (query.isNotBlank())''')
+nav=kt/'ui/components/layout/navigation/FlowNavigationBarRow.kt'
+change(nav,'val indicatorColor = colors.selectedIndicatorColor','''val indicatorColor = MaterialTheme.colorScheme.primary
+    val light = MaterialTheme.colorScheme.secondary
+    val selectedInk = MaterialTheme.colorScheme.onPrimary''')
+change(nav,'iconColor = if (selected) colors.selectedIconColor','iconColor = if (selected) selectedInk')
+change(nav,'labelColor = if (selected) colors.selectedTextColor','labelColor = if (selected) indicatorColor')
+change(nav,'color = indicatorColor,','''brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(indicatorColor,light), Offset(start,top), Offset(end,top+height),
+                        ),''')
+change(nav,'cornerRadius = CornerRadius(height / 2f),','cornerRadius = CornerRadius(height * .35f),')
+# Keep the secondary palette legible on light/dark surfaces.
+for path in [kt/'ui/screens/home/chips/HomeChipRow.kt']:
+    change(path,'import androidx.annotation.StringRes','''import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.MaterialTheme''')
+    change(path,'''            FlowFilterChip(
+                label = label,
+                selected = chip.key == state.selected,
+                onClick = { onSelect(chip.key) },
+                modifier = Modifier.semantics { contentDescription = description },
+            )''','''            val active = chip.key == state.selected
+            val palette = MaterialTheme.colorScheme
+            androidx.compose.material3.Text(
+                text = label,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (active) palette.onPrimary else palette.onSurface,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (active) palette.primary else palette.surfaceContainer)
+                    .selectable(selected = active) { onSelect(chip.key) }
+                    .semantics { contentDescription = description }
+                    .padding(horizontal = 15.dp, vertical = 9.dp),
+            )''')

@@ -40,7 +40,7 @@ jobs:
           cp native/app/build/outputs/apk/github/release/*unsigned.apk native.apk
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$bt/aapt" dump badging native.apk > info.txt
-          grep -F "package: name='id.lumitube.app' versionCode='20000'" info.txt
+          grep -F "package: name='id.lumitube.app' versionCode='20100'" info.txt
           grep -F "application-label:'LumiTube'" info.txt
           "$bt/zipalign" -c -P 16 4 native.apk
           sha256sum native.apk LumiTube-source.tar.gz
